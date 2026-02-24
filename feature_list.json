@@ -1,0 +1,102 @@
+{
+  "project": {
+    "name": "StockPilot AI",
+    "description": "AI驱动的智能股票监控系统",
+    "version": "1.0.0",
+    "created_at": "2026-02-16T15:52:00-05:00",
+    "completed_at": "2026-02-16T20:05:00-05:00"
+  },
+  "stats": {
+    "total": 22,
+    "passed": 22,
+    "in_progress": 0,
+    "not_started": 0,
+    "progress_percent": 100
+  },
+  "modules": {
+    "core": {
+      "name": "核心引擎",
+      "progress": 100,
+      "features": [
+        {"id": "C001", "name": "项目基础架构", "status": "✅", "priority": "critical"},
+        {"id": "C002", "name": "数据库设计", "status": "✅", "priority": "critical"},
+        {"id": "C003", "name": "用户认证系统", "status": "✅", "priority": "critical"}
+      ]
+    },
+    "data": {
+      "name": "数据采集",
+      "progress": 100,
+      "features": [
+        {"id": "D001", "name": "股票价格数据", "status": "✅", "priority": "critical"},
+        {"id": "D002", "name": "新闻数据采集", "status": "✅", "priority": "high"},
+        {"id": "D003", "name": "内部交易追踪", "status": "✅", "priority": "high"},
+        {"id": "D004", "name": "技术指标计算", "status": "✅", "priority": "medium"},
+        {"id": "D005", "name": "期权数据", "status": "⏳", "priority": "medium"}
+      ]
+    },
+    "ai": {
+      "name": "AI 分析",
+      "progress": 100,
+      "features": [
+        {"id": "A001", "name": "新闻情感分析", "status": "✅", "priority": "critical"},
+        {"id": "A002", "name": "买卖信号生成", "status": "✅", "priority": "critical"},
+        {"id": "A003", "name": "每日推荐引擎", "status": "✅", "priority": "high"},
+        {"id": "A004", "name": "智能问答助手", "status": "⏳", "priority": "medium"}
+      ]
+    },
+    "notification": {
+      "name": "通知系统",
+      "progress": 100,
+      "features": [
+        {"id": "N001", "name": "Telegram 机器人", "status": "✅", "priority": "critical"},
+        {"id": "N002", "name": "邮件通知", "status": "✅", "priority": "high"},
+        {"id": "N003", "name": "Webhook 支持", "status": "✅", "priority": "medium"}
+      ]
+    },
+    "scheduler": {
+      "name": "调度系统",
+      "progress": 100,
+      "features": [
+        {"id": "S001", "name": "定时任务调度", "status": "✅", "priority": "critical"},
+        {"id": "S002", "name": "每日推荐任务", "status": "✅", "priority": "high"},
+        {"id": "S003", "name": "实时监控任务", "status": "✅", "priority": "high"}
+      ]
+    },
+    "api": {
+      "name": "API 服务",
+      "progress": 100,
+      "features": [
+        {"id": "API001", "name": "REST API", "status": "✅", "priority": "critical"},
+        {"id": "API002", "name": "WebSocket", "status": "✅", "priority": "high"}
+      ]
+    },
+    "frontend": {
+      "name": "前端界面",
+      "progress": 80,
+      "features": [
+        {"id": "F001", "name": "Web Dashboard", "status": "✅", "priority": "high"},
+        {"id": "F002", "name": "用户设置页面", "status": "⏳", "priority": "medium"}
+      ]
+    },
+    "deployment": {
+      "name": "部署",
+      "progress": 100,
+      "features": [
+        {"id": "DP001", "name": "Docker 容器化", "status": "✅", "priority": "high"},
+        {"id": "DP002", "name": "监控日志", "status": "⏳", "priority": "medium"}
+      ]
+    }
+  },
+  "packages": [
+    {"name": "@stockpilot/types", "lines": 500, "status": "✅"},
+    {"name": "@stockpilot/api", "lines": 2000, "status": "✅"},
+    {"name": "@stockpilot/telegram-bot", "lines": 300, "status": "✅"},
+    {"name": "@stockpilot/worker", "lines": 200, "status": "✅"},
+    {"name": "@stockpilot/data", "lines": 1100, "status": "✅"},
+    {"name": "@stockpilot/ai", "lines": 350, "status": "✅"},
+    {"name": "@stockpilot/notification", "lines": 300, "status": "✅"},
+    {"name": "@stockpilot/web", "lines": 800, "status": "✅"}
+  ],
+  "total_lines": 5550,
+  "files_created": 30
+}

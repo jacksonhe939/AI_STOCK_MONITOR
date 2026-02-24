@@ -1,0 +1,157 @@
+# StockPilot AI - Docker Compose Configuration
+# Complete stack for production deployment
+
+version: '3.8'
+
+services:
+  # ===== Core Services =====
+  
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: stockpilot-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-stockpilot}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-stockpilot123}
+      POSTGRES_DB: ${DB_NAME:-stockpilot}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockpilot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Redis Cache & Message Queue
+  redis:
+    image: redis:7-alpine
+    container_name: stockpilot-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # API Server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: stockpilot-api
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${DB_USER:-stockpilot}:${DB_PASSWORD:-stockpilot123}@postgres:5432/${DB_NAME:-stockpilot}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      ZAI_API_KEY: ${ZAI_API_KEY}
+      ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY}
+      NEWS_API_KEY: ${NEWS_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  # Telegram Bot
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    container_name: stockpilot-telegram
+    environment:
+      NODE_ENV: production
+      API_URL: http://api:3000
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # Background Worker (Data Collection, Analysis)
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: stockpilot-worker
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${DB_USER:-stockpilot}:${DB_PASSWORD:-stockpilot123}@postgres:5432/${DB_NAME:-stockpilot}
+      REDIS_URL: redis://redis:6379
+      ZAI_API_KEY: ${ZAI_API_KEY}
+      ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY}
+      NEWS_API_KEY: ${NEWS_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Scheduler (Cron Jobs)
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.scheduler
+    container_name: stockpilot-scheduler
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      API_URL: http://api:3000
+    depends_on:
+      - redis
+      - api
+    restart: unless-stopped
+
+  # ===== Optional: Monitoring =====
+
+  # Prometheus (Metrics)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: stockpilot-prometheus
+    profiles:
+      - monitoring
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  # Grafana (Dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: stockpilot-grafana
+    profiles:
+      - monitoring
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  default:
+    name: stockpilot-network

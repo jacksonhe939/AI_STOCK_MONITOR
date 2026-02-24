@@ -1,0 +1,266 @@
+// Prisma Schema for StockPilot AI
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== User Tables =====
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  passwordHash      String?
+  telegramChatId    String?  @unique
+  telegramUsername  String?
+  isActive          Boolean  @default(true)
+  role              Role     @default(user)
+  
+  settings          Json     @default("{}")
+  apiKeys           UserApiKey[]
+  subscriptions     Subscription[]
+  keywordSubs       KeywordSubscription[]
+  alerts            Alert[]
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([email])
+  @@index([telegramChatId])
+}
+
+enum Role {
+  user
+  pro
+  admin
+}
+
+model UserApiKey {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  provider    String   // 'yahoo', 'alpha_vantage', 'newsapi', 'openai', 'zai', 'telegram', 'smtp'
+  apiKey      String?
+  apiSecret   String?
+  config      Json?    // Additional config like SMTP settings
+  
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, provider])
+  @@index([userId])
+}
+
+// ===== Stock Tables =====
+
+model Stock {
+  symbol        String   @id
+  name          String
+  exchange      String?
+  sector        String?
+  industry      String?
+  isActive      Boolean  @default(true)
+  
+  subscriptions Subscription[]
+  prices        StockPrice[]
+  news          StockNews[]
+  insiderTrades InsiderTrade[]
+  signals       Signal[]
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model StockPrice {
+  id          String   @id @default(uuid())
+  symbol      String
+  stock       Stock    @relation(fields: [symbol], references: [symbol])
+  
+  price       Float
+  open        Float
+  high        Float
+  low         Float
+  close       Float
+  volume      BigInt
+  
+  timestamp   DateTime @default(now())
+
+  @@index([symbol, timestamp])
+}
+
+model StockNews {
+  id              String   @id @default(uuid())
+  symbol          String
+  stock           Stock    @relation(fields: [symbol], references: [symbol])
+  
+  title           String
+  summary         String?  @db.Text
+  source          String
+  url             String
+  publishedAt     DateTime
+  
+  sentimentScore  Float?
+  sentimentLabel  String?
+  impactLevel     Int?
+  
+  createdAt       DateTime @default(now())
+
+  @@index([symbol, publishedAt])
+}
+
+model KeywordNews {
+  id              String   @id @default(uuid())
+  keyword         String
+  
+  title           String
+  summary         String?  @db.Text
+  source          String
+  url             String
+  publishedAt     DateTime
+  
+  createdAt       DateTime @default(now())
+
+  @@index([keyword, publishedAt])
+  @@unique([keyword, url])
+}
+
+model InsiderTrade {
+  id              String   @id @default(uuid())
+  symbol          String
+  stock           Stock    @relation(fields: [symbol], references: [symbol])
+  
+  insiderName     String
+  insiderTitle    String?
+  transactionType String   // 'buy' | 'sale'
+  shares          BigInt
+  price           Float
+  value           Float
+  filedAt         DateTime
+  transactionDate DateTime
+  
+  isAnomalous     Boolean  @default(false)
+  
+  createdAt       DateTime @default(now())
+
+  @@index([symbol, transactionDate])
+}
+
+model Signal {
+  id              String   @id @default(uuid())
+  symbol          String
+  stock           Stock    @relation(fields: [symbol], references: [symbol])
+  
+  type            String   // 'buy' | 'sell' | 'hold'
+  strength        String   // 'strong' | 'moderate' | 'weak'
+  confidence      Int      // 0-100
+  
+  technicalScore  Int
+  sentimentScore  Int
+  insiderScore    Int
+  
+  reasons         Json     // string[]
+  analysis        String?  @db.Text
+  ownershipAnalysis String? @db.Text
+  
+  createdAt       DateTime @default(now())
+
+  @@index([symbol, createdAt])
+}
+
+// ===== Subscription Tables =====
+
+model Subscription {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  symbol      String
+  stock       Stock    @relation(fields: [symbol], references: [symbol])
+  
+  alertConfig Json     @default("{}")  // price_above, price_below, news, etc.
+  channels    Json     @default("[]")  // ['telegram', 'email']
+  
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, symbol])
+  @@index([userId])
+  @@index([symbol])
+}
+
+model KeywordSubscription {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  keyword     String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, keyword])
+  @@index([userId])
+  @@index([keyword])
+}
+
+// ===== Alert Tables =====
+
+model Alert {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  symbol      String?
+  type        String   // 'price_above', 'news', 'recommendation', etc.
+  title       String
+  message     String   @db.Text
+  data        Json?
+  
+  channels    Json     @default("[]")
+  sentAt      DateTime @default(now())
+  readAt      DateTime?
+  
+  createdAt   DateTime @default(now())
+
+  @@index([userId, sentAt])
+  @@index([type])
+}
+
+// ===== Recommendation Tables =====
+
+model DailyRecommendation {
+  id            String   @id @default(uuid())
+  date          DateTime @db.Date
+  
+  summary       String?  @db.Text
+  stocks        Json     // RecommendedStock[]
+  
+  generatedAt   DateTime @default(now())
+
+  @@unique([date])
+}
+
+// ===== Task/Scheduler Tables =====
+
+model ScheduledTask {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  cron        String
+  
+  handler     String
+  config      Json?
+  
+  isActive    Boolean  @default(true)
+  lastRun     DateTime?
+  nextRun     DateTime?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
